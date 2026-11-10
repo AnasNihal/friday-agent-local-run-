@@ -5,7 +5,7 @@ description = "Friday — A Tony Stark-inspired MCP server"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "fastmcp",
+    "mcp>=1.27,<2",
     "httpx",
     "python-dotenv",
 ]
