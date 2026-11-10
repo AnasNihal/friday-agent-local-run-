@@ -42,6 +42,13 @@ def _choice(name: str, default: str, choices: set[str]) -> str:
     return value
 
 
+def _nonempty(name: str, default: str) -> str:
+    value = os.getenv(name, default).strip()
+    if not value:
+        raise ValueError(f"{name} must not be empty")
+    return value
+
+
 def _positive_float(name: str, default: float) -> float:
     """Read a finite positive decimal setting."""
     value = os.getenv(name)
@@ -69,6 +76,9 @@ class Config:
     server_name: str = os.getenv("SERVER_NAME", "FRIDAY")
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+    ollama_keep_alive: str = _nonempty("OLLAMA_KEEP_ALIVE", "5m")
+    ollama_connect_timeout: float = _positive_float("OLLAMA_CONNECT_TIMEOUT", 3.0)
+    ollama_request_timeout: float = _positive_float("OLLAMA_REQUEST_TIMEOUT", 180.0)
     whisper_model: str = os.getenv("WHISPER_MODEL", "base.en")
     tts_provider: str = os.getenv("TTS_PROVIDER", "piper")
     tts_voice: str = os.getenv("TTS_VOICE", "en_US-lessac-medium")
