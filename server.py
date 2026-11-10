@@ -17,6 +17,8 @@ mcp = FastMCP(
         "You have access to a set of tools to help the user. "
         "Be concise, accurate, and a little witty."
     ),
+    host="127.0.0.1",
+    port=config.mcp_server_port,
 )
 
 # Register tools, prompts, and resources
@@ -25,7 +27,11 @@ register_all_prompts(mcp)
 register_all_resources(mcp)
 
 def main():
-    mcp.run(transport='sse')
+    if config.mcp_transport == "stdio":
+        mcp.run(transport="stdio")
+        return
+
+    mcp.run(transport=config.mcp_transport)
 
 if __name__ == "__main__":
     main()
