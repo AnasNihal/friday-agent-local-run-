@@ -207,7 +207,9 @@ FRIDAY's tools are read-only or reversible by default:
 
 ## Configuration
 
-Copy `.env.example` to `.env` to configure Ollama, Whisper, Piper, MCP, and the local memory directory.
+Copy `.env.example` to `.env` to configure Ollama, Whisper, Piper, MCP, and the local memory directory. `MCP_TRANSPORT` accepts `streamable-http` (default), `stdio`, or `sse` for older clients. HTTP transports bind to `127.0.0.1`; use the MCP SDK's local default protections when connecting to the `/mcp` endpoint.
+
+`OLLAMA_KEEP_ALIVE` controls how long the model stays loaded after a request. The default is `5m`; set it to `0` to unload immediately, or use another duration supported by the [Ollama chat API](https://docs.ollama.com/api/chat). `OLLAMA_CONNECT_TIMEOUT` and `OLLAMA_REQUEST_TIMEOUT` tune connection and generation waits in seconds.
 
 `uv run agent_friday.py memory-show` prints the saved profile. `uv run agent_friday.py memory-clear` asks for confirmation before resetting that profile; saved notes are kept. Speech output is opt-in and requires a locally installed Piper executable and model.
 
