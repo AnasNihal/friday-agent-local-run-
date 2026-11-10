@@ -19,13 +19,19 @@ def collect_health() -> list[dict[str, str]]:
     microphone_ok, microphone_message = microphone_status()
     piper_binary = shutil.which(os.getenv("PIPER_BIN", "piper"))
     piper_model = Path(config.piper_model).expanduser()
-    try:
-        with socket.create_connection(("127.0.0.1", config.mcp_server_port), timeout=0.4):
-            mcp_message = f"MCP service is responding on port {config.mcp_server_port}"
-            mcp_status = "ready"
-    except OSError:
-        mcp_message = f"MCP service is not responding on port {config.mcp_server_port}"
+    if config.mcp_transport == "stdio":
+        mcp_message = "MCP uses stdio and is launched by its client host"
         mcp_status = "optional"
+    else:
+        endpoint_path = "/mcp" if config.mcp_transport == "streamable-http" else "/sse"
+        endpoint = f"http://127.0.0.1:{config.mcp_server_port}{endpoint_path}"
+        try:
+            with socket.create_connection(("127.0.0.1", config.mcp_server_port), timeout=0.4):
+                mcp_message = f"Local MCP port is open at {endpoint}"
+                mcp_status = "ready"
+        except OSError:
+            mcp_message = f"MCP is not responding at {endpoint}"
+            mcp_status = "optional"
 
     return [
         {"name": "Ollama", "status": "ready" if ollama_ok else "unavailable", "message": ollama_message},
