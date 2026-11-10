@@ -19,7 +19,10 @@ def _error(exc: Exception) -> OllamaError:
 
 def list_models() -> list[str]:
     try:
-        response = httpx.get(f"{config.ollama_base_url}/api/tags", timeout=3)
+        response = httpx.get(
+            f"{config.ollama_base_url}/api/tags",
+            timeout=config.ollama_connect_timeout,
+        )
         response.raise_for_status()
         return [item["name"] for item in response.json().get("models", [])]
     except Exception as exc:
@@ -42,11 +45,24 @@ def check_ready() -> tuple[bool, str]:
 
 
 def chat_message(messages: Iterable[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    payload: dict[str, Any] = {"model": config.ollama_model, "messages": list(messages), "stream": False, "options": {"temperature": 0.4}}
+    payload: dict[str, Any] = {
+        "model": config.ollama_model,
+        "messages": list(messages),
+        "stream": False,
+        "keep_alive": config.ollama_keep_alive,
+        "options": {"temperature": 0.4},
+    }
     if tools:
         payload["tools"] = tools
     try:
-        response = httpx.post(f"{config.ollama_base_url}/api/chat", json=payload, timeout=180)
+        response = httpx.post(
+            f"{config.ollama_base_url}/api/chat",
+            json=payload,
+            timeout=httpx.Timeout(
+                config.ollama_request_timeout,
+                connect=config.ollama_connect_timeout,
+            ),
+        )
         response.raise_for_status()
         body = response.json()
         message = body.get("message") if isinstance(body, dict) else None
