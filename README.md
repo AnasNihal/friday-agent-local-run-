@@ -40,7 +40,7 @@ The default MVP uses `qwen2.5:7b` and needs no API keys to run.
 | Component | Default |
 |---|---|
 | **Brain** | Ollama, model `qwen2.5:7b` |
-| **MCP tools** | FastMCP over local SSE |
+| **MCP tools** | Official Python SDK over local Streamable HTTP |
 | **STT** | Local Faster-Whisper (`base.en`) |
 | **TTS** | Local Piper (`en_US-lessac-medium`) |
 | **Memory** | Explicit JSON profile + local notes |
@@ -111,7 +111,7 @@ The MCP server can also run independently in another terminal:
 uv run server.py
 ```
 
-It serves tools over local SSE on port `8000`.
+The default endpoint is `http://127.0.0.1:8000/mcp`. FRIDAY binds only to loopback. Streamable HTTP is the recommended transport; the older SSE transport remains available for clients that require it, and `stdio` is available for MCP hosts that launch FRIDAY as a subprocess. The SDK documentation describes Streamable HTTP as the replacement for the older HTTP+SSE transport and recommends local loopback binding for local servers ([transport guide](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-03-26/basic/transports.mdx), [Python SDK run guide](https://github.com/modelcontextprotocol/python-sdk/blob/main/docs/run/index.md)).
 
 Run a local setup check at any time:
 
@@ -119,7 +119,7 @@ Run a local setup check at any time:
 uv run agent_friday.py doctor
 ```
 
-The check reports Ollama, microphone and speech dependencies, and whether the local MCP port is responding.
+The check reports Ollama, microphone and speech dependencies, and whether the configured MCP transport is available.
 
 ## Local Speech-to-Text
 
