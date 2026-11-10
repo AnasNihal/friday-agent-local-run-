@@ -29,9 +29,12 @@ def list_models() -> list[str]:
 def check_ready() -> tuple[bool, str]:
     try:
         models = list_models()
-        installed = {name.split(":", 1)[0] for name in models}
-        wanted = config.ollama_model.split(":", 1)[0]
-        if config.ollama_model not in models and wanted not in installed:
+        installed = {name.casefold() for name in models}
+        wanted = config.ollama_model.casefold()
+        accepted_names = {wanted}
+        if ":" not in wanted:
+            accepted_names.add(f"{wanted}:latest")
+        if not installed.intersection(accepted_names):
             return False, f"Model {config.ollama_model} is not installed. Run: ollama pull {config.ollama_model}"
         return True, f"Ollama available; {config.ollama_model} available"
     except OllamaError:
