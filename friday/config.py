@@ -34,6 +34,14 @@ def _positive_int(name: str, default: int) -> int:
     return parsed
 
 
+def _choice(name: str, default: str, choices: set[str]) -> str:
+    value = os.getenv(name, default).strip().lower()
+    if value not in choices:
+        options = ", ".join(sorted(choices))
+        raise ValueError(f"{name} must be one of: {options}")
+    return value
+
+
 def _positive_float(name: str, default: float) -> float:
     """Read a finite positive decimal setting."""
     value = os.getenv(name)
@@ -73,6 +81,7 @@ class Config:
     mic_speech_timeout: float = _positive_float("MIC_SPEECH_TIMEOUT", 10.0)
     mic_max_recording_duration: float = _positive_float("MIC_MAX_RECORDING_DURATION", 20.0)
     mic_energy_threshold: float = _unit_float("MIC_ENERGY_THRESHOLD", 0.012)
+    mcp_transport: str = _choice("MCP_TRANSPORT", "streamable-http", {"stdio", "streamable-http", "sse"})
     mcp_server_port: int = _positive_int("MCP_SERVER_PORT", 8000)
     world_monitor_url: str = os.getenv("WORLD_MONITOR_URL", "https://worldmonitor.app/")
     max_tool_iterations: int = _positive_int("MAX_TOOL_ITERATIONS", 5)
