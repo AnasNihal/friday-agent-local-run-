@@ -64,6 +64,16 @@ def fetch_url(url: str) -> str:
             timeout=10,
         ) as response:
             response.raise_for_status()
+            content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+            is_text = content_type.startswith("text/") or content_type in {
+                "application/json",
+                "application/xml",
+                "application/rss+xml",
+                "application/atom+xml",
+                "application/xhtml+xml",
+            } or content_type.endswith("+xml")
+            if not is_text:
+                return "That URL did not return a supported text content type."
             preview = bytearray()
             truncated = False
             for chunk in response.iter_bytes(8 * 1024):
