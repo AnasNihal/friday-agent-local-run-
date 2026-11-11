@@ -37,7 +37,11 @@ def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
         return None, "URL previews are disabled. Add trusted hostnames to FETCH_ALLOWED_HOSTS to enable them."
     if host not in allowed_hosts:
         return None, "That host is not listed in FETCH_ALLOWED_HOSTS."
-    port = urlsplit(validated).port or (443 if validated.lower().startswith("https:") else 80)
+    parsed = urlsplit(validated)
+    expected_port = 443 if parsed.scheme.lower() == "https" else 80
+    if parsed.port not in (None, expected_port):
+        return None, "URL previews only support the standard HTTP and HTTPS ports."
+    port = parsed.port or expected_port
     if not _resolves_only_to_public_addresses(host, port):
         return None, "That host does not resolve exclusively to public IP addresses."
     return validated, None
