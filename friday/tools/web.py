@@ -86,8 +86,12 @@ def fetch_url(url: str) -> str:
             truncated = truncated or len(text) > MAX_PREVIEW_CHARS
             result = text[:MAX_PREVIEW_CHARS]
             return result + ("\n[preview truncated]" if truncated else "")
-    except Exception as exc:
-        return f"Unable to fetch URL: {exc}"
+    except httpx.TimeoutException:
+        return "The URL preview request timed out."
+    except httpx.HTTPStatusError:
+        return "The URL did not return a successful response."
+    except httpx.RequestError:
+        return "Could not connect to the approved URL preview host."
 
 
 def get_world_finance_news() -> dict:
