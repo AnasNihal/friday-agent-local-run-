@@ -1,15 +1,35 @@
 """Secondary web tools retained from the upstream MCP surface."""
 
 import webbrowser
+from urllib.parse import urlsplit
 import httpx
+from friday.config import config
 from friday.tools.browser import _validated_url
+
+
+def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
+    """Validate a preview URL against the owner's exact host allowlist."""
+    validated = _validated_url(url)
+    if not validated:
+        return None, "For safety, only valid HTTP(S) URLs can be fetched."
+    host = (urlsplit(validated).hostname or "").rstrip(".").casefold()
+    allowed_hosts = {
+        entry.strip().rstrip(".").casefold()
+        for entry in config.fetch_allowed_hosts.split(",")
+        if entry.strip()
+    }
+    if not allowed_hosts:
+        return None, "URL previews are disabled. Add trusted hostnames to FETCH_ALLOWED_HOSTS to enable them."
+    if host not in allowed_hosts:
+        return None, "That host is not listed in FETCH_ALLOWED_HOSTS."
+    return validated, None
 
 
 def fetch_url(url: str) -> str:
     """Fetch a small text preview from an explicitly supplied HTTP(S) URL."""
-    validated = _validated_url(url)
-    if not validated:
-        return "For safety, only HTTP(S) URLs can be fetched."
+    validated, error = _fetch_url_target(url)
+    if error:
+        return error
     try:
         response = httpx.get(validated, follow_redirects=True, timeout=10)
         response.raise_for_status()
