@@ -33,7 +33,7 @@ def _normalize_profile(profile: object) -> dict:
 
 def _path() -> Path:
     path = Path(config.memory_dir)
-    path.mkdir(parents=True, exist_ok=True)
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
     return path / "profile.json"
 
 
