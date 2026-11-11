@@ -8,6 +8,7 @@ dependencies = [
     "mcp>=1.27,<2",
     "httpx",
     "python-dotenv",
+    "defusedxml>=0.7.1,<1",
 ]
 
 [project.optional-dependencies]
