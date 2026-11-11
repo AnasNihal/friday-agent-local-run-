@@ -1,10 +1,25 @@
 """Secondary web tools retained from the upstream MCP surface."""
 
+import ipaddress
+import socket
 import webbrowser
 from urllib.parse import urlsplit
 import httpx
 from friday.config import config
 from friday.tools.browser import _validated_url
+
+
+def _resolves_only_to_public_addresses(host: str, port: int) -> bool:
+    """Fail closed if a configured host resolves to any non-public address."""
+    try:
+        try:
+            addresses = [ipaddress.ip_address(host)]
+        except ValueError:
+            records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+            addresses = [ipaddress.ip_address(record[4][0]) for record in records]
+        return bool(addresses) and all(address.is_global for address in addresses)
+    except (OSError, ValueError):
+        return False
 
 
 def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
@@ -22,6 +37,9 @@ def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
         return None, "URL previews are disabled. Add trusted hostnames to FETCH_ALLOWED_HOSTS to enable them."
     if host not in allowed_hosts:
         return None, "That host is not listed in FETCH_ALLOWED_HOSTS."
+    port = urlsplit(validated).port or (443 if validated.lower().startswith("https:") else 80)
+    if not _resolves_only_to_public_addresses(host, port):
+        return None, "That host does not resolve exclusively to public IP addresses."
     return validated, None
 
 
