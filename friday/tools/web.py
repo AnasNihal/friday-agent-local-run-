@@ -53,9 +53,15 @@ def fetch_url(url: str) -> str:
     if error:
         return error
     try:
-        response = httpx.get(validated, follow_redirects=True, timeout=10)
-        response.raise_for_status()
-        return response.text[:4000]
+        with httpx.stream(
+            "GET",
+            validated,
+            follow_redirects=False,
+            trust_env=False,
+            timeout=10,
+        ) as response:
+            response.raise_for_status()
+            return response.text[:4000]
     except Exception as exc:
         return f"Unable to fetch URL: {exc}"
 
