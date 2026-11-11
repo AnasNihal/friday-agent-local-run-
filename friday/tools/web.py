@@ -8,6 +8,9 @@ import httpx
 from friday.config import config
 from friday.tools.browser import _validated_url
 
+MAX_PREVIEW_BYTES = 64 * 1024
+MAX_PREVIEW_CHARS = 4_000
+
 
 def _resolves_only_to_public_addresses(host: str, port: int) -> bool:
     """Fail closed if a configured host resolves to any non-public address."""
@@ -61,7 +64,18 @@ def fetch_url(url: str) -> str:
             timeout=10,
         ) as response:
             response.raise_for_status()
-            return response.text[:4000]
+            preview = bytearray()
+            truncated = False
+            for chunk in response.iter_bytes(8 * 1024):
+                remaining = MAX_PREVIEW_BYTES - len(preview)
+                preview.extend(chunk[:remaining])
+                if len(chunk) > remaining:
+                    truncated = True
+                    break
+            text = bytes(preview).decode(response.encoding or "utf-8", errors="replace")
+            truncated = truncated or len(text) > MAX_PREVIEW_CHARS
+            result = text[:MAX_PREVIEW_CHARS]
+            return result + ("\n[preview truncated]" if truncated else "")
     except Exception as exc:
         return f"Unable to fetch URL: {exc}"
 
