@@ -1,7 +1,9 @@
 """Minimal explicit local memory; nothing is persisted automatically."""
 
 import json
+import os
 from pathlib import Path
+import tempfile
 from friday.config import config
 
 MAX_PROFILE_BYTES = 64 * 1024
@@ -53,9 +55,25 @@ def save_profile(profile: dict) -> None:
     if not isinstance(profile, dict):
         raise TypeError("profile must be a dictionary")
     path = _path()
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(_normalize_profile(profile), indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    temporary_path: Path | None = None
+    serialized = json.dumps(_normalize_profile(profile), indent=2) + "\n"
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            prefix=".profile-",
+            suffix=".tmp",
+            dir=path.parent,
+            delete=False,
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            temporary.write(serialized)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        os.replace(temporary_path, path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def clear_profile() -> None:
