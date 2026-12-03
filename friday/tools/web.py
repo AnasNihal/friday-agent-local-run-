@@ -1,10 +1,11 @@
 """Secondary web tools retained from the upstream MCP surface."""
 
+import http.client
 import ipaddress
 import socket
+import ssl
 import webbrowser
-from urllib.parse import urlsplit
-import httpx
+from urllib.parse import quote, urlsplit
 from friday.config import config
 from friday.tools.browser import _validated_url
 
@@ -12,15 +13,17 @@ MAX_PREVIEW_BYTES = 64 * 1024
 MAX_PREVIEW_CHARS = 4_000
 
 
-def _resolves_only_to_public_addresses(host: str, port: int) -> bool:
-    """Fail closed if a configured host resolves to any non-public address."""
+def _resolve_public_address(host: str, port: int) -> str | None:
+    """Return one validated public address, rejecting mixed or private DNS answers."""
     try:
         try:
             addresses = [ipaddress.ip_address(host)]
         except ValueError:
             records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
             addresses = [ipaddress.ip_address(record[4][0]) for record in records]
-        return bool(addresses) and all(address.is_global for address in addresses)
+        if not addresses or not all(address.is_global for address in addresses):
+            return None
+        return addresses[0].compressed
     except (OSError, ValueError):
         return False
 
@@ -45,14 +48,15 @@ def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
     if parsed.port not in (None, expected_port):
         return None, "URL previews only support the standard HTTP and HTTPS ports."
     port = parsed.port or expected_port
-    if not _resolves_only_to_public_addresses(host, port):
+    address = _resolve_public_address(host, port)
+    if not address:
         return None, "That host does not resolve exclusively to public IP addresses."
-    return validated, None
+    return validated, address, None
 
 
 def fetch_url(url: str) -> str:
     """Fetch a small text preview from an explicitly supplied HTTP(S) URL."""
-    validated, error = _fetch_url_target(url)
+    validated, address, error = _fetch_url_target(url)
     if error:
         return error
     try:
