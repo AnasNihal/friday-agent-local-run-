@@ -5,6 +5,7 @@ import ipaddress
 import socket
 import ssl
 import webbrowser
+import codecs
 from urllib.parse import quote, urlsplit
 from friday.config import config
 from friday.tools.browser import _validated_url
@@ -148,7 +149,12 @@ def fetch_url(url: str) -> str:
             return "That URL did not return a supported text content type."
         preview = response.read(MAX_PREVIEW_BYTES + 1)
         truncated = len(preview) > MAX_PREVIEW_BYTES
-        text = preview[:MAX_PREVIEW_BYTES].decode("utf-8", errors="replace")
+        charset = response.headers.get_content_charset() or "utf-8"
+        try:
+            codecs.lookup(charset)
+        except LookupError:
+            charset = "utf-8"
+        text = preview[:MAX_PREVIEW_BYTES].decode(charset, errors="replace")
         truncated = truncated or len(text) > MAX_PREVIEW_CHARS
         result = text[:MAX_PREVIEW_CHARS]
         return result + ("\n[preview truncated]" if truncated else "")
