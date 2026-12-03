@@ -107,43 +107,50 @@ def fetch_url(url: str) -> str:
     validated, address, error = _fetch_url_target(url)
     if error:
         return error
+    parsed = urlsplit(validated)
+    host = parsed.hostname or ""
+    port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    connection_type = _PinnedHTTPSConnection if parsed.scheme.lower() == "https" else _PinnedHTTPConnection
+    connection = connection_type(host, port, address, config.fetch_connect_timeout)
     try:
-        with httpx.stream(
+        connection.request(
             "GET",
-            validated,
-            follow_redirects=False,
-            trust_env=False,
-            timeout=10,
-        ) as response:
-            response.raise_for_status()
-            content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-            is_text = content_type.startswith("text/") or content_type in {
-                "application/json",
-                "application/xml",
-                "application/rss+xml",
-                "application/atom+xml",
-                "application/xhtml+xml",
-            } or content_type.endswith("+xml")
-            if not is_text:
-                return "That URL did not return a supported text content type."
-            preview = bytearray()
-            truncated = False
-            for chunk in response.iter_bytes(8 * 1024):
-                remaining = MAX_PREVIEW_BYTES - len(preview)
-                preview.extend(chunk[:remaining])
-                if len(chunk) > remaining:
-                    truncated = True
-                    break
-            text = bytes(preview).decode(response.encoding or "utf-8", errors="replace")
-            truncated = truncated or len(text) > MAX_PREVIEW_CHARS
-            result = text[:MAX_PREVIEW_CHARS]
-            return result + ("\n[preview truncated]" if truncated else "")
-    except httpx.TimeoutException:
+            _request_path(parsed),
+            headers={
+                "Host": _host_header(host, port, parsed.scheme.lower()),
+                "User-Agent": "FRIDAY-local/1.0",
+                "Accept": "text/*, application/json, application/xml, application/*+xml",
+                "Accept-Encoding": "identity",
+                "Connection": "close",
+            },
+        )
+        if connection.sock:
+            connection.sock.settimeout(config.fetch_read_timeout)
+        response = connection.getresponse()
+        content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
+        is_text = content_type.startswith("text/") or content_type in {
+            "application/json",
+            "application/xml",
+            "application/rss+xml",
+            "application/atom+xml",
+            "application/xhtml+xml",
+        } or content_type.endswith("+xml")
+        if not is_text:
+            return "That URL did not return a supported text content type."
+        preview = response.read(MAX_PREVIEW_BYTES + 1)
+        truncated = len(preview) > MAX_PREVIEW_BYTES
+        text = preview[:MAX_PREVIEW_BYTES].decode("utf-8", errors="replace")
+        truncated = truncated or len(text) > MAX_PREVIEW_CHARS
+        result = text[:MAX_PREVIEW_CHARS]
+        return result + ("\n[preview truncated]" if truncated else "")
+    except (socket.timeout, TimeoutError):
         return "The URL preview request timed out."
-    except httpx.HTTPStatusError:
+    except http.client.HTTPException:
         return "The URL did not return a successful response."
-    except httpx.RequestError:
+    except (OSError, ssl.SSLError):
         return "Could not connect to the approved URL preview host."
+    finally:
+        connection.close()
 
 
 def get_world_finance_news() -> dict:
