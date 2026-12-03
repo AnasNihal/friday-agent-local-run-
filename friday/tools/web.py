@@ -93,7 +93,7 @@ def _fetch_url_target(url: str) -> tuple[str | None, str | None, str | None]:
     """Validate a preview URL against the owner's exact host allowlist."""
     validated = _validated_url(url)
     if not validated:
-        return None, "For safety, only valid HTTP(S) URLs can be fetched."
+        return None, None, "For safety, only valid HTTP(S) URLs can be fetched."
     host = (urlsplit(validated).hostname or "").rstrip(".").casefold()
     allowed_hosts = {
         entry.strip().rstrip(".").casefold()
@@ -101,17 +101,17 @@ def _fetch_url_target(url: str) -> tuple[str | None, str | None, str | None]:
         if entry.strip()
     }
     if not allowed_hosts:
-        return None, "URL previews are disabled. Add trusted hostnames to FETCH_ALLOWED_HOSTS to enable them."
+        return None, None, "URL previews are disabled. Add trusted hostnames to FETCH_ALLOWED_HOSTS to enable them."
     if host not in allowed_hosts:
-        return None, "That host is not listed in FETCH_ALLOWED_HOSTS."
+        return None, None, "That host is not listed in FETCH_ALLOWED_HOSTS."
     parsed = urlsplit(validated)
     expected_port = 443 if parsed.scheme.lower() == "https" else 80
     if parsed.port not in (None, expected_port):
-        return None, "URL previews only support the standard HTTP and HTTPS ports."
+        return None, None, "URL previews only support the standard HTTP and HTTPS ports."
     port = parsed.port or expected_port
     address = _resolve_public_address(host, port)
     if not address:
-        return None, "That host does not resolve exclusively to public IP addresses."
+        return None, None, "That host does not resolve exclusively to public IP addresses."
     return validated, address, None
 
 
