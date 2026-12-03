@@ -127,6 +127,11 @@ def fetch_url(url: str) -> str:
         if connection.sock:
             connection.sock.settimeout(config.fetch_read_timeout)
         response = connection.getresponse()
+        if response.status < 200 or response.status >= 300:
+            return "The URL did not return a successful response."
+        content_encoding = response.getheader("Content-Encoding", "identity").strip().lower()
+        if content_encoding not in {"", "identity"}:
+            return "That URL returned an unsupported content encoding."
         content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
         is_text = content_type.startswith("text/") or content_type in {
             "application/json",
