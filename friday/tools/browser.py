@@ -7,7 +7,7 @@ from friday.config import config
 
 def _validated_url(url: str) -> str | None:
     cleaned = url.strip()
-    if any(ord(char) < 32 for char in cleaned):
+    if any(ord(char) < 32 or 0x7F <= ord(char) <= 0x9F for char in cleaned):
         return None
     try:
         parsed = urlparse(cleaned)
