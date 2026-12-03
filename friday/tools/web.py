@@ -76,6 +76,18 @@ def _host_header(host: str, port: int, scheme: str) -> str:
     return authority if port == default_port else f"{authority}:{port}"
 
 
+def _is_text_content_type(content_type: str) -> bool:
+    """Accept textual media types commonly used for documentation and feeds."""
+    media_type = content_type.split(";", 1)[0].strip().lower()
+    return media_type.startswith("text/") or media_type in {
+        "application/json",
+        "application/xml",
+        "application/rss+xml",
+        "application/atom+xml",
+        "application/xhtml+xml",
+    } or media_type.endswith("+xml")
+
+
 def _fetch_url_target(url: str) -> tuple[str | None, str | None, str | None]:
     """Validate a preview URL against the owner's exact host allowlist."""
     validated = _validated_url(url)
@@ -132,15 +144,7 @@ def fetch_url(url: str) -> str:
         content_encoding = response.getheader("Content-Encoding", "identity").strip().lower()
         if content_encoding not in {"", "identity"}:
             return "That URL returned an unsupported content encoding."
-        content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
-        is_text = content_type.startswith("text/") or content_type in {
-            "application/json",
-            "application/xml",
-            "application/rss+xml",
-            "application/atom+xml",
-            "application/xhtml+xml",
-        } or content_type.endswith("+xml")
-        if not is_text:
+        if not _is_text_content_type(response.getheader("Content-Type", "")):
             return "That URL did not return a supported text content type."
         preview = response.read(MAX_PREVIEW_BYTES + 1)
         truncated = len(preview) > MAX_PREVIEW_BYTES
