@@ -13,6 +13,37 @@ MAX_PREVIEW_BYTES = 64 * 1024
 MAX_PREVIEW_CHARS = 4_000
 
 
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """HTTP connection that never resolves the host a second time."""
+
+    def __init__(self, host: str, port: int, address: str, timeout: float):
+        super().__init__(host, port, timeout=timeout)
+        self._address = address
+
+    def connect(self) -> None:
+        self.sock = socket.create_connection(
+            (self._address, self.port), self.timeout, self.source_address
+        )
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS connection pinned to an IP while verifying the original hostname."""
+
+    def __init__(self, host: str, port: int, address: str, timeout: float):
+        super().__init__(host, port, timeout=timeout, context=ssl.create_default_context())
+        self._address = address
+
+    def connect(self) -> None:
+        raw_socket = socket.create_connection(
+            (self._address, self.port), self.timeout, self.source_address
+        )
+        try:
+            self.sock = self._context.wrap_socket(raw_socket, server_hostname=self.host)
+        except Exception:
+            raw_socket.close()
+            raise
+
+
 def _resolve_public_address(host: str, port: int) -> str | None:
     """Return one validated public address, rejecting mixed or private DNS answers."""
     try:
@@ -25,7 +56,7 @@ def _resolve_public_address(host: str, port: int) -> str | None:
             return None
         return addresses[0].compressed
     except (OSError, ValueError):
-        return False
+        return None
 
 
 def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
