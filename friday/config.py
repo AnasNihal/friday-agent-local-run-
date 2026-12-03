@@ -80,6 +80,8 @@ class Config:
     ollama_connect_timeout: float = _positive_float("OLLAMA_CONNECT_TIMEOUT", 3.0)
     ollama_request_timeout: float = _positive_float("OLLAMA_REQUEST_TIMEOUT", 180.0)
     fetch_allowed_hosts: str = os.getenv("FETCH_ALLOWED_HOSTS", "")
+    fetch_connect_timeout: float = _positive_float("FETCH_CONNECT_TIMEOUT", 3.0)
+    fetch_read_timeout: float = _positive_float("FETCH_READ_TIMEOUT", 10.0)
     whisper_model: str = os.getenv("WHISPER_MODEL", "base.en")
     tts_provider: str = os.getenv("TTS_PROVIDER", "piper")
     tts_voice: str = os.getenv("TTS_VOICE", "en_US-lessac-medium")
