@@ -53,7 +53,10 @@ def _resolve_public_address(host: str, port: int) -> str | None:
         except ValueError:
             records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
             addresses = [ipaddress.ip_address(record[4][0]) for record in records]
-        if not addresses or not all(address.is_global for address in addresses):
+        if not addresses or any(
+            not address.is_global or getattr(address, "scope_id", None)
+            for address in addresses
+        ):
             return None
         return addresses[0].compressed
     except (OSError, ValueError):
