@@ -59,7 +59,24 @@ def _resolve_public_address(host: str, port: int) -> str | None:
         return None
 
 
-def _fetch_url_target(url: str) -> tuple[str | None, str | None]:
+def _request_path(parsed) -> str:
+    """Build an origin-form request target; fragments are never sent to servers."""
+    path = quote(parsed.path or "/", safe="/%:@!$&'()*+,;=-._~")
+    query = quote(parsed.query, safe="/%?:@!$&'()*+,;=-._~")
+    return path + (f"?{query}" if query else "")
+
+
+def _host_header(host: str, port: int, scheme: str) -> str:
+    """Format the original authority, including IPv6 brackets when needed."""
+    try:
+        authority = f"[{ipaddress.ip_address(host).compressed}]" if ":" in host else host
+    except ValueError:
+        authority = host
+    default_port = 443 if scheme == "https" else 80
+    return authority if port == default_port else f"{authority}:{port}"
+
+
+def _fetch_url_target(url: str) -> tuple[str | None, str | None, str | None]:
     """Validate a preview URL against the owner's exact host allowlist."""
     validated = _validated_url(url)
     if not validated:
