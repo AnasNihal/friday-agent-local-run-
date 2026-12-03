@@ -204,13 +204,13 @@ FRIDAY's tools are read-only or reversible by default:
 - No automatic software installation
 - URLs restricted to HTTP(S) only
 - Local notes and profile data are written only when explicitly requested
-- URL previews require an exact `FETCH_ALLOWED_HOSTS` entry, reject non-public DNS results, do not follow redirects, and read at most 64 KiB of text
+- URL previews require an exact `FETCH_ALLOWED_HOSTS` entry, reject non-public DNS results, connect to the validated IP, preserve the original hostname for HTTPS verification, do not follow redirects, and read at most 64 KiB of text
 - Profile and note files are created with private permissions and written atomically
 - RSS feeds use hardened XML parsing
 
 ## Configuration
 
-Copy `.env.example` to `.env` to configure Ollama, Whisper, Piper, MCP, URL previews, and the local memory directory. `FETCH_ALLOWED_HOSTS` accepts a comma-separated list of exact hostnames, such as `docs.example.org,news.example.org`; leave it empty to disable URL previews. Previews accept standard HTTP/HTTPS ports, do not follow redirects, and return text only. This follows OWASP guidance to validate destinations and disable automatic redirects ([SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)); HTTPX's streaming API lets FRIDAY cap the response body while reading it ([HTTPX streaming](https://www.python-httpx.org/compatibility/#streaming-responses)).
+Copy `.env.example` to `.env` to configure Ollama, Whisper, Piper, MCP, URL previews, and the local memory directory. `FETCH_ALLOWED_HOSTS` accepts a comma-separated list of exact hostnames, such as `docs.example.org,news.example.org`; leave it empty to disable URL previews. `FETCH_CONNECT_TIMEOUT` and `FETCH_READ_TIMEOUT` set positive timeout values in seconds (defaults: 3 and 10). Previews accept standard HTTP/HTTPS ports, connect to one validated public IP while retaining the hostname for the `Host` header, TLS SNI, and certificate verification, do not follow redirects, reject compressed response bodies, and return at most 64 KiB of text. This follows OWASP's recommendation to validate the resolved destination and make the HTTP connection use that same address ([SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)); Python's `http.client` supports the underlying HTTP and HTTPS connection behavior ([Python documentation](https://docs.python.org/3/library/http.client.html)).
 
 RSS parsing uses [defusedxml](https://github.com/tiran/defusedxml), which provides hardened wrappers for Python's standard XML parsers. Python's [XML security guidance](https://docs.python.org/3.11/library/xml.html#xml-vulnerabilities) advises care when parsing untrusted XML.
 
