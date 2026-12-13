@@ -9,6 +9,7 @@ import subprocess
 import re
 import logging
 from friday.config import config
+from friday.diagnostics import payload_summary
 
 
 logger = logging.getLogger("friday.tools")
@@ -42,7 +43,10 @@ def get_battery_status() -> dict:
             "raw": output.strip(),
         }
     if config.debug_tools:
-        logger.info("[TOOL RESULT] get_battery_status %s", result)
+        logger.info(
+            "[TOOL RESULT] get_battery_status (%s)",
+            payload_summary(result),
+        )
     return result
 
 
