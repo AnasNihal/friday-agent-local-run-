@@ -86,7 +86,7 @@ def _fetch_feed(source: str, url: str) -> tuple[str, list[dict[str, Any]], str |
         return source, parse_feed(bytes(content), source), None
     except Exception as exc:
         logger.warning("News source unavailable: %s (%s)", source, type(exc).__name__)
-        return source, [], str(exc)
+        return source, [], type(exc).__name__
 
 
 def _deduplicate(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
