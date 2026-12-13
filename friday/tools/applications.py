@@ -3,6 +3,7 @@ import platform
 import subprocess
 import logging
 from friday.config import config
+from friday.diagnostics import payload_summary, safe_label
 
 
 logger = logging.getLogger("friday.tools")
@@ -24,7 +25,11 @@ def open_application(name: str) -> dict:
     requested = name
     application = _application_name(name)
     if config.debug_tools:
-        logger.info("[TOOL CALL] open_application Arguments: %s", {"name": requested})
+        logger.info(
+            "[TOOL CALL] %s (%s)",
+            safe_label("open_application"),
+            payload_summary({"name": requested}),
+        )
     if platform.system() != "Darwin":
         result = {"success": False, "message": "Application control is currently supported on macOS only.", "application": requested}
     else:
