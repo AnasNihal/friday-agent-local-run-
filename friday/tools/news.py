@@ -85,7 +85,7 @@ def _fetch_feed(source: str, url: str) -> tuple[str, list[dict[str, Any]], str |
                     raise ValueError("feed exceeds the 2 MiB size limit")
         return source, parse_feed(bytes(content), source), None
     except Exception as exc:
-        logger.warning("News source unavailable: %s (%s)", source, exc)
+        logger.warning("News source unavailable: %s (%s)", source, type(exc).__name__)
         return source, [], str(exc)
 
 
