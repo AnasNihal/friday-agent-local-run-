@@ -16,7 +16,7 @@ from typing import Callable
 from dotenv import load_dotenv
 
 from friday.config import config
-from friday.diagnostics import text_summary
+from friday.diagnostics import payload_summary, safe_label, text_summary
 from friday.health import collect_health
 from friday.memory import clear_profile, load_profile
 from friday.ollama import OllamaError, chat, chat_message, check_ready
@@ -226,8 +226,11 @@ def _friday_response(text: str, messages: list[dict[str, str]]) -> str:
                     result = {"success": False, "message": f"Unknown tool: {name}"}
                 else:
                     if config.debug_tools:
-                        logger.info("[LLM TOOL CALL] %s", name)
-                        logger.info("[ARGS] %s", arguments)
+                        logger.info(
+                            "[LLM TOOL CALL] %s (%s)",
+                            safe_label(name),
+                            payload_summary(arguments),
+                        )
                     try:
                         result = executor(**arguments)
                     except (TypeError, ValueError) as exc:
