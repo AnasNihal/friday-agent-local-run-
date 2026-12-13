@@ -42,7 +42,11 @@ def open_application(name: str) -> dict:
         else:
             result = {"success": False, "message": "Application not found", "application": requested, "error": completed.stderr.strip()}
     if config.debug_tools:
-        logger.info("[TOOL RESULT] open_application %s", result)
+        logger.info(
+            "[TOOL RESULT] %s (%s)",
+            safe_label("open_application"),
+            payload_summary(result),
+        )
     return result
 
 
