@@ -16,6 +16,7 @@ from typing import Callable
 from dotenv import load_dotenv
 
 from friday.config import config
+from friday.diagnostics import text_summary
 from friday.health import collect_health
 from friday.memory import clear_profile, load_profile
 from friday.ollama import OllamaError, chat, chat_message, check_ready
@@ -194,7 +195,7 @@ def _tool_route(text: str) -> tuple[str, str] | None:
 
 def _friday_response(text: str, messages: list[dict[str, str]]) -> str:
     if config.debug_tools:
-        logger.info("[AGENT] User: %s", text)
+        logger.info("[AGENT] User input received (%s)", text_summary(text))
     _trim_history(messages)
     messages.append({"role": "user", "content": text})
     try:
