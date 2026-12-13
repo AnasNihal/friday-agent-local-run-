@@ -153,7 +153,7 @@ Microphone timing and Whisper runtime are configurable with `MIC_SILENCE_DURATIO
 DEBUG_TOOLS=true uv run agent_friday.py console
 ```
 
-This logs the model-selected tool, its arguments, the actual tool result, and the final response generation. Live system questions are never answered from model knowledge — if Ollama declines a tool call, FRIDAY falls back to a deterministic safety path and still returns the real tool result.
+This logs the selected tool name and coarse payload summaries for diagnostics. User text, argument values, tool results, and request URLs are omitted from debug logs. News errors report an error category instead of a raw request exception. Live system questions are never answered from model knowledge — if Ollama declines a tool call, FRIDAY falls back to a deterministic safety path and still returns the real tool result.
 
 > **macOS microphone permissions:** if input is denied, enable Terminal under `System Settings → Privacy & Security → Microphone`. The recorder uses 16 kHz mono audio, `base.en`, CPU `int8` inference, and energy-based silence detection — a reliable baseline on Apple Silicon.
 
@@ -175,7 +175,7 @@ The default monitor is `https://worldmonitor.app/`, configurable via `WORLD_MONI
 - `search_browser` — opens an encoded Google search
 - `search_web` — retrieves public Google News RSS results without scraping Google HTML
 
-**Inspect multi-tool orchestration:**
+**Inspect multi-tool orchestration:** Debug logs show tool names and iteration counts without writing conversation or tool payloads to the log.
 
 ```bash
 DEBUG_TOOLS=true uv run agent_friday.py console
