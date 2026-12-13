@@ -16,7 +16,7 @@ from typing import Callable
 from dotenv import load_dotenv
 
 from friday.config import config
-from friday.diagnostics import payload_summary, safe_label, text_summary
+from friday.diagnostics import endpoint_summary, payload_summary, safe_label, text_summary
 from friday.health import collect_health
 from friday.memory import clear_profile, load_profile
 from friday.ollama import OllamaError, chat, chat_message, check_ready
@@ -106,7 +106,7 @@ def startup_diagnostics() -> bool:
     print("╔══════════════════════════════════╗")
     print("║          FRIDAY ONLINE           ║")
     print("╚══════════════════════════════════╝")
-    print(f"LLM:      Ollama ({config.ollama_base_url})")
+    print(f"LLM:      Ollama ({endpoint_summary(config.ollama_base_url)})")
     print(f"Model:    {config.ollama_model}")
     print(f"STT:      Local Whisper ({config.whisper_model})")
     print(f"TTS:      Piper ({config.tts_voice})")
