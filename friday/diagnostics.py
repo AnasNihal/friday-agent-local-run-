@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+import re
+
+
+def safe_label(value: object) -> str:
+    """Keep model-controlled labels from injecting lines into diagnostic logs."""
+    label = str(value)
+    if len(label) > 64 or not re.fullmatch(r"[A-Za-z0-9_.-]+", label):
+        return "unknown"
+    return label
+
 
 def text_summary(value: str) -> str:
     """Describe text without including its contents in a log message."""
