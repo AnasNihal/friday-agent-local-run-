@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 
 def safe_label(value: object) -> str:
@@ -11,6 +12,20 @@ def safe_label(value: object) -> str:
     if len(label) > 64 or not re.fullmatch(r"[A-Za-z0-9_.-]+", label):
         return "unknown"
     return label
+
+
+def endpoint_summary(value: str) -> str:
+    """Show an endpoint's origin while omitting credentials, path, and query."""
+    try:
+        parsed = urlsplit(value)
+        host = parsed.hostname
+        if not parsed.scheme or not host:
+            return "configured endpoint"
+        rendered_host = f"[{host}]" if ":" in host else host
+        port = f":{parsed.port}" if parsed.port is not None else ""
+        return f"{parsed.scheme.lower()}://{rendered_host}{port}"
+    except ValueError:
+        return "configured endpoint"
 
 
 def text_summary(value: str) -> str:
