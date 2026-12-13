@@ -238,7 +238,11 @@ def _friday_response(text: str, messages: list[dict[str, str]]) -> str:
                 serialized = json.dumps(result) if isinstance(result, (dict, list)) else str(result)
                 messages.append({"role": "tool", "content": serialized, "name": name})
                 if config.debug_tools:
-                    logger.info("[TOOL RESULT] %s", serialized[:1000])
+                    logger.info(
+                        "[TOOL RESULT] %s (%s)",
+                        safe_label(name),
+                        payload_summary(result),
+                    )
             message = chat_message(messages, tools=TOOL_DEFINITIONS)
         else:
             answer = "I reached the tool safety limit before completing that request."
